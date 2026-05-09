@@ -1,0 +1,9 @@
+function App() {
+  return (
+    <div className="min-h-screen bg-neutral-950 text-neutral-100 flex items-center justify-center">
+      <p className="text-neutral-500">AI UI Builder — coming soon</p>
+    </div>
+  );
+}
+
+export default App;

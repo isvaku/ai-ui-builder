@@ -35,5 +35,8 @@ Thumbs.db
 # NestJS
 backend/dist/
 
+# Vite cache
+frontend/.vite/
+
 # Coverage
 coverage/
