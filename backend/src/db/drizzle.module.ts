@@ -6,14 +6,19 @@ import * as schema from './schema';
 
 export const DRIZZLE = Symbol('DRIZZLE');
 
+function createDb(url: string) {
+  return drizzle(postgres(url), { schema });
+}
+
+export type DrizzleDB = ReturnType<typeof createDb>;
+
 @Module({
   providers: [
     {
       provide: DRIZZLE,
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        const url = config.getOrThrow<string>('DATABASE_URL');
-        return drizzle(postgres(url), { schema });
+        return createDb(config.getOrThrow<string>('DATABASE_URL'));
       },
     },
   ],
