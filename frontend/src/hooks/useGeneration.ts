@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { api, openSseStream } from '../services/api';
-import type { GenerationStatus, LocalMessage } from '../types';
+import { useEffect, useRef, useState } from "react";
+import { api, openSseStream } from "../services/api";
+import type { GenerationStatus, LocalMessage } from "../types";
 
 export function useGeneration() {
-  const [status, setStatus] = useState<GenerationStatus>('idle');
+  const [status, setStatus] = useState<GenerationStatus>("idle");
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<LocalMessage[]>([]);
   const [currentCode, setCurrentCode] = useState<string | null>(null);
@@ -16,17 +16,17 @@ export function useGeneration() {
   }
 
   async function submit(prompt: string) {
-    if (status === 'creating' || status === 'streaming') return;
+    if (status === "creating" || status === "streaming") return;
 
     closeSse();
     setError(null);
 
     setMessages((prev) => [
       ...prev,
-      { id: crypto.randomUUID(), role: 'user', content: prompt },
-      { id: 'streaming', role: 'assistant', content: '', isStreaming: true },
+      { id: crypto.randomUUID(), role: "user", content: prompt },
+      { id: "streaming", role: "assistant", content: "", isStreaming: true },
     ]);
-    setStatus('creating');
+    setStatus("creating");
 
     try {
       let id: string;
@@ -39,55 +39,55 @@ export function useGeneration() {
         id = conversationId;
       }
 
-      setStatus('streaming');
+      setStatus("streaming");
 
       sseRef.current = openSseStream(
         id,
         async (event) => {
-          if (event.type === 'done') {
+          if (event.type === "done") {
             closeSse();
             try {
               const conv = await api.getConversation(id);
               const lastMsg = conv.messages[conv.messages.length - 1];
               setMessages((prev) =>
                 prev
-                  .filter((m) => m.id !== 'streaming')
+                  .filter((m) => m.id !== "streaming")
                   .concat([
                     {
                       id: lastMsg.id,
-                      role: 'assistant' as const,
+                      role: "assistant" as const,
                       content: lastMsg.content,
                       generatedCode: lastMsg.generatedCode,
                     },
                   ]),
               );
               if (lastMsg.generatedCode) setCurrentCode(lastMsg.generatedCode);
-              setStatus('done');
+              setStatus("done");
             } catch {
-              setError('Failed to load response');
-              setStatus('error');
-              setMessages((prev) => prev.filter((m) => m.id !== 'streaming'));
+              setError("Failed to load response");
+              setStatus("error");
+              setMessages((prev) => prev.filter((m) => m.id !== "streaming"));
             }
-          } else if (event.type === 'error') {
+          } else if (event.type === "error") {
             closeSse();
             setError(event.message);
-            setStatus('error');
-            setMessages((prev) => prev.filter((m) => m.id !== 'streaming'));
+            setStatus("error");
+            setMessages((prev) => prev.filter((m) => m.id !== "streaming"));
           }
           // 'chunk' events are not shown as partial text — typing dots handle the UX
         },
         () => {
           closeSse();
-          setError('Connection lost');
-          setStatus('error');
-          setMessages((prev) => prev.filter((m) => m.id !== 'streaming'));
+          setError("Connection lost");
+          setStatus("error");
+          setMessages((prev) => prev.filter((m) => m.id !== "streaming"));
         },
       );
     } catch (err) {
       closeSse();
-      setError(err instanceof Error ? err.message : 'Unknown error');
-      setStatus('error');
-      setMessages((prev) => prev.filter((m) => m.id !== 'streaming'));
+      setError(err instanceof Error ? err.message : "Unknown error");
+      setStatus("error");
+      setMessages((prev) => prev.filter((m) => m.id !== "streaming"));
     }
   }
 

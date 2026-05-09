@@ -1,10 +1,10 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 // ── Zod schemas (runtime validation) ────────────────────────────────────────
 
 export const MessageSchema = z.object({
   id: z.string(),
-  role: z.enum(['user', 'assistant']),
+  role: z.enum(["user", "assistant"]),
   content: z.string(),
   generatedCode: z.string().nullable().optional(),
   createdAt: z.string(),
@@ -25,10 +25,10 @@ export const ConversationSummarySchema = z.object({
   updatedAt: z.string(),
 });
 
-export const SseEventSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('chunk'), content: z.string() }),
-  z.object({ type: z.literal('done') }),
-  z.object({ type: z.literal('error'), message: z.string() }),
+export const SseEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("chunk"), content: z.string() }),
+  z.object({ type: z.literal("done") }),
+  z.object({ type: z.literal("error"), message: z.string() }),
 ]);
 
 // ── Inferred TypeScript types ────────────────────────────────────────────────
@@ -40,12 +40,17 @@ export type SseEvent = z.infer<typeof SseEventSchema>;
 
 // ── App-level state types ────────────────────────────────────────────────────
 
-export type AppPhase = 'landing' | 'split';
-export type GenerationStatus = 'idle' | 'creating' | 'streaming' | 'done' | 'error';
+export type AppPhase = "landing" | "split";
+export type GenerationStatus =
+  | "idle"
+  | "creating"
+  | "streaming"
+  | "done"
+  | "error";
 
 export interface LocalMessage {
   id: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
   generatedCode?: string | null;
   isStreaming?: boolean;

@@ -5,16 +5,16 @@ import {
   ConversationSummarySchema,
   type SseEvent,
   SseEventSchema,
-} from '../types';
+} from "../types";
 
 // ── Real API ─────────────────────────────────────────────────────────────────
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 const API = `${BASE_URL}/api`;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { "Content-Type": "application/json" },
     ...init,
   });
   if (!res.ok) {
@@ -26,9 +26,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 // ── Mock API (VITE_MOCK_API=true) ─────────────────────────────────────────────
 
-const MOCK_MODE = import.meta.env.VITE_MOCK_API === 'true';
+const MOCK_MODE = import.meta.env.VITE_MOCK_API === "true";
 
-let _mockPrompt = '';
+let _mockPrompt = "";
 
 const MOCK_CODE = `function GeneratedPage() {
   const [registered, setRegistered] = React.useState(false);
@@ -89,11 +89,18 @@ function buildMockConversation(id: string): Conversation {
     id,
     title: _mockPrompt.slice(0, 60),
     messages: [
-      { id: 'mock-u1', role: 'user', content: _mockPrompt, generatedCode: null, createdAt: now },
       {
-        id: 'mock-a1',
-        role: 'assistant',
-        content: "Here's your event page with a registration button and feature highlights.",
+        id: "mock-u1",
+        role: "user",
+        content: _mockPrompt,
+        generatedCode: null,
+        createdAt: now,
+      },
+      {
+        id: "mock-a1",
+        role: "assistant",
+        content:
+          "Here's your event page with a registration button and feature highlights.",
         generatedCode: MOCK_CODE,
         createdAt: now,
       },
@@ -107,7 +114,7 @@ function mockOpenSseStream(
   id: string,
   onEvent: (event: SseEvent) => void,
 ): EventSource {
-  const timer = setTimeout(() => onEvent({ type: 'done' }), 1500);
+  const timer = setTimeout(() => onEvent({ type: "done" }), 1500);
   return { close: () => clearTimeout(timer) } as unknown as EventSource;
 }
 
@@ -117,18 +124,21 @@ export const api = {
   generate: (prompt: string): Promise<{ id: string }> => {
     if (MOCK_MODE) {
       _mockPrompt = prompt;
-      return Promise.resolve({ id: 'mock-id' });
+      return Promise.resolve({ id: "mock-id" });
     }
-    return request('/generate-ui', { method: 'POST', body: JSON.stringify({ prompt }) });
+    return request("/generate-ui", {
+      method: "POST",
+      body: JSON.stringify({ prompt }),
+    });
   },
 
   iterate: (id: string, message: string): Promise<{ id: string }> => {
     if (MOCK_MODE) {
       _mockPrompt = message;
-      return Promise.resolve({ id: 'mock-id' });
+      return Promise.resolve({ id: "mock-id" });
     }
     return request(`/generate-ui/${id}/iterate`, {
-      method: 'POST',
+      method: "POST",
       body: JSON.stringify({ message }),
     });
   },
@@ -141,7 +151,7 @@ export const api = {
 
   listConversations: async (): Promise<ConversationSummary[]> => {
     if (MOCK_MODE) return [];
-    const data = await request<unknown[]>('/generate-ui');
+    const data = await request<unknown[]>("/generate-ui");
     return data.map((item) => ConversationSummarySchema.parse(item));
   },
 };
