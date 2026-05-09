@@ -1,32 +1,30 @@
 import { useState } from 'react';
 import { LandingPage } from './components/LandingPage';
+import { ConversationPanel } from './components/ConversationPanel';
+import { PreviewPanel } from './components/PreviewPanel';
+import { useGeneration } from './hooks/useGeneration';
 import type { AppPhase } from './types';
-
-interface SplitViewProps {
-  initialPrompt: string;
-}
-
-function SplitViewPlaceholder({ initialPrompt }: SplitViewProps) {
-  return (
-    <div className="min-h-screen bg-neutral-950 flex items-center justify-center">
-      <p className="text-neutral-500 text-sm">
-        Split view coming soon — prompt: <span className="text-neutral-300">"{initialPrompt}"</span>
-      </p>
-    </div>
-  );
-}
 
 function App() {
   const [phase, setPhase] = useState<AppPhase>('landing');
-  const [initialPrompt, setInitialPrompt] = useState('');
+  const { status, messages, currentCode, error, submit } = useGeneration();
 
   const handleFirstSubmit = (prompt: string) => {
-    setInitialPrompt(prompt);
     setPhase('split');
+    void submit(prompt);
   };
 
   if (phase === 'split') {
-    return <SplitViewPlaceholder initialPrompt={initialPrompt} />;
+    return (
+      <div className="h-full flex">
+        <div className="w-2/5 flex flex-col min-h-0">
+          <ConversationPanel messages={messages} status={status} onSubmit={submit} />
+        </div>
+        <div className="w-3/5 flex flex-col min-h-0">
+          <PreviewPanel code={currentCode} status={status} error={error} />
+        </div>
+      </div>
+    );
   }
 
   return <LandingPage onSubmit={handleFirstSubmit} />;

@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState } from 'react';
+import { api, openSseStream } from '../services/api';
+import type { GenerationStatus, LocalMessage } from '../types';
+
+export function useGeneration() {
+  const [status, setStatus] = useState<GenerationStatus>('idle');
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<LocalMessage[]>([]);
+  const [currentCode, setCurrentCode] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const sseRef = useRef<EventSource | null>(null);
+
+  function closeSse() {
+    sseRef.current?.close();
+    sseRef.current = null;
+  }
+
+  async function submit(prompt: string) {
+    if (status === 'creating' || status === 'streaming') return;
+
+    closeSse();
+    setError(null);
+
+    setMessages((prev) => [
+      ...prev,
+      { id: crypto.randomUUID(), role: 'user', content: prompt },
+      { id: 'streaming', role: 'assistant', content: '', isStreaming: true },
+    ]);
+    setStatus('creating');
+
+    try {
+      let id: string;
+      if (conversationId === null) {
+        const result = await api.generate(prompt);
+        id = result.id;
+        setConversationId(id);
+      } else {
+        await api.iterate(conversationId, prompt);
+        id = conversationId;
+      }
+
+      setStatus('streaming');
+
+      sseRef.current = openSseStream(
+        id,
+        async (event) => {
+          if (event.type === 'done') {
+            closeSse();
+            try {
+              const conv = await api.getConversation(id);
+              const lastMsg = conv.messages[conv.messages.length - 1];
+              setMessages((prev) =>
+                prev
+                  .filter((m) => m.id !== 'streaming')
+                  .concat([
+                    {
+                      id: lastMsg.id,
+                      role: 'assistant' as const,
+                      content: lastMsg.content,
+                      generatedCode: lastMsg.generatedCode,
+                    },
+                  ]),
+              );
+              if (lastMsg.generatedCode) setCurrentCode(lastMsg.generatedCode);
+              setStatus('done');
+            } catch {
+              setError('Failed to load response');
+              setStatus('error');
+              setMessages((prev) => prev.filter((m) => m.id !== 'streaming'));
+            }
+          } else if (event.type === 'error') {
+            closeSse();
+            setError(event.message);
+            setStatus('error');
+            setMessages((prev) => prev.filter((m) => m.id !== 'streaming'));
+          }
+          // 'chunk' events are not shown as partial text — typing dots handle the UX
+        },
+        () => {
+          closeSse();
+          setError('Connection lost');
+          setStatus('error');
+          setMessages((prev) => prev.filter((m) => m.id !== 'streaming'));
+        },
+      );
+    } catch (err) {
+      closeSse();
+      setError(err instanceof Error ? err.message : 'Unknown error');
+      setStatus('error');
+      setMessages((prev) => prev.filter((m) => m.id !== 'streaming'));
+    }
+  }
+
+  useEffect(() => () => closeSse(), []);
+
+  return { status, messages, conversationId, currentCode, error, submit };
+}

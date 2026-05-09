@@ -43,10 +43,10 @@ export type SseEvent = z.infer<typeof SseEventSchema>;
 export type AppPhase = 'landing' | 'split';
 export type GenerationStatus = 'idle' | 'creating' | 'streaming' | 'done' | 'error';
 
-export interface ActiveGeneration {
-  conversationId: string;
-  status: GenerationStatus;
-  streamingText: string;
-  currentCode?: string;
-  error?: string;
+export interface LocalMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  generatedCode?: string | null;
+  isStreaming?: boolean;
 }
