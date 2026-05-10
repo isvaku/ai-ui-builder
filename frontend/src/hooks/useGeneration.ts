@@ -91,7 +91,43 @@ export function useGeneration() {
     }
   }
 
+  async function loadConversation(id: string) {
+    if (status === "creating" || status === "streaming") return;
+    closeSse();
+    setError(null);
+    setStatus("creating");
+    try {
+      const conv = await api.getConversation(id);
+      setConversationId(id);
+      setMessages(
+        conv.messages.map((msg) => ({
+          id: msg.id,
+          role: msg.role,
+          content: msg.content,
+          generatedCode: msg.generatedCode,
+        })),
+      );
+      const lastCode = [...conv.messages]
+        .reverse()
+        .find((m) => m.generatedCode)?.generatedCode;
+      if (lastCode) setCurrentCode(lastCode);
+      setStatus("done");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load conversation");
+      setStatus("error");
+    }
+  }
+
+  function reset() {
+    closeSse();
+    setStatus("idle");
+    setConversationId(null);
+    setMessages([]);
+    setCurrentCode(null);
+    setError(null);
+  }
+
   useEffect(() => () => closeSse(), []);
 
-  return { status, messages, conversationId, currentCode, error, submit };
+  return { status, messages, conversationId, currentCode, error, submit, loadConversation, reset };
 }
