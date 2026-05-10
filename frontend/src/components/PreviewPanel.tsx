@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { GenerationStatus } from "../types";
 import { PreviewRenderer } from "./PreviewRenderer";
+import { CodeViewer } from "./CodeViewer";
 
 interface PreviewPanelProps {
   code: string | null;
@@ -55,11 +56,16 @@ export function PreviewPanel({ code, status, error }: PreviewPanelProps) {
               Your preview will appear here.
             </p>
           </div>
-        ) : activeTab === "preview" ? (
-          <PreviewRenderer code={code} />
         ) : (
-          <div className="flex items-center justify-center h-full text-neutral-500 text-sm">
-            Code viewer coming soon
+          <div className="w-full h-full">
+            <div
+              className={activeTab === "preview" ? "w-full h-full" : "hidden"}
+            >
+              <PreviewRenderer code={code} />
+            </div>
+            <div className={activeTab === "code" ? "w-full h-full" : "hidden"}>
+              <CodeViewer code={code} />
+            </div>
           </div>
         )}
       </div>
