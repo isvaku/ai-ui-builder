@@ -38,6 +38,20 @@ export type Conversation = z.infer<typeof ConversationSchema>;
 export type ConversationSummary = z.infer<typeof ConversationSummarySchema>;
 export type SseEvent = z.infer<typeof SseEventSchema>;
 
+export const ModelOptionSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+});
+
+export const ProviderGroupSchema = z.object({
+  provider: z.string(),
+  label: z.string(),
+  models: z.array(ModelOptionSchema),
+});
+
+export type ModelOption = z.infer<typeof ModelOptionSchema>;
+export type ProviderGroup = z.infer<typeof ProviderGroupSchema>;
+
 export const ShowcaseItemSchema = z.object({
   id: z.string(),
   title: z.string(),

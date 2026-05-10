@@ -7,10 +7,11 @@ import { PromptInput } from './PromptInput';
 interface ConversationPanelProps {
   messages: LocalMessage[];
   status: GenerationStatus;
+  model: string;
   onSubmit: (prompt: string) => void;
 }
 
-export function ConversationPanel({ messages, status, onSubmit }: ConversationPanelProps) {
+export function ConversationPanel({ messages, status, model, onSubmit }: ConversationPanelProps) {
   const [prompt, setPrompt] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
   const isGenerating = status === 'creating' || status === 'streaming';
@@ -30,7 +31,8 @@ export function ConversationPanel({ messages, status, onSubmit }: ConversationPa
     <div className="flex flex-col h-full bg-neutral-950 border-r border-neutral-800">
       <div className="px-4 py-3 border-b border-neutral-800 flex items-center gap-2 shrink-0">
         <span className="text-indigo-500 text-sm leading-none">◆</span>
-        <span className="text-neutral-300 text-sm font-medium flex-1">Conversation</span>
+        <span className="text-neutral-300 text-sm font-medium">Conversation</span>
+        <span className="text-neutral-600 text-xs flex-1 ml-2 truncate">{model}</span>
         <button
           onClick={() => {
             const first = messages.find((m) => m.role === 'user');

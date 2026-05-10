@@ -3,6 +3,8 @@ import {
   ConversationSchema,
   type ConversationSummary,
   ConversationSummarySchema,
+  type ProviderGroup,
+  ProviderGroupSchema,
   type ShowcaseItem,
   ShowcaseItemSchema,
   type SseEvent,
@@ -123,25 +125,25 @@ function mockOpenSseStream(
 // ── Exported API ──────────────────────────────────────────────────────────────
 
 export const api = {
-  generate: (prompt: string): Promise<{ id: string }> => {
+  generate: (prompt: string, provider?: string, model?: string): Promise<{ id: string }> => {
     if (MOCK_MODE) {
       _mockPrompt = prompt;
       return Promise.resolve({ id: "mock-id" });
     }
     return request("/generate-ui", {
       method: "POST",
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify({ prompt, provider, model }),
     });
   },
 
-  iterate: (id: string, message: string): Promise<{ id: string }> => {
+  iterate: (id: string, message: string, provider?: string, model?: string): Promise<{ id: string }> => {
     if (MOCK_MODE) {
       _mockPrompt = message;
       return Promise.resolve({ id: "mock-id" });
     }
     return request(`/generate-ui/${id}/iterate`, {
       method: "POST",
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, provider, model }),
     });
   },
 
@@ -155,6 +157,12 @@ export const api = {
     if (MOCK_MODE) return [];
     const data = await request<unknown[]>("/generate-ui");
     return data.map((item) => ConversationSummarySchema.parse(item));
+  },
+
+  getModels: async (): Promise<ProviderGroup[]> => {
+    if (MOCK_MODE) return [];
+    const data = await request<unknown[]>("/generate-ui/models");
+    return data.map((item) => ProviderGroupSchema.parse(item));
   },
 
   getShowcase: async (): Promise<ShowcaseItem[]> => {

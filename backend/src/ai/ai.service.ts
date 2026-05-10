@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import Anthropic from '@anthropic-ai/sdk';
+import { createAnthropic } from '@ai-sdk/anthropic';
+import { createOpenAI } from '@ai-sdk/openai';
+import { streamText } from 'ai';
 import { z } from 'zod';
 
 const SYSTEM_PROMPT = `You are an AI UI generation assistant embedded in a visual builder tool.
@@ -47,31 +49,41 @@ export interface ParsedAiResponse {
 
 @Injectable()
 export class AiService {
-  private readonly anthropic: Anthropic;
-  private readonly model: string;
+  private readonly anthropicKey: string;
+  private readonly openaiKey: string;
+  private readonly defaultProvider: string;
+  private readonly defaultModelId: string;
 
   constructor(private readonly config: ConfigService) {
-    this.anthropic = new Anthropic({
-      apiKey: config.getOrThrow<string>('ANTHROPIC_API_KEY'),
-    });
-    this.model = config.get<string>('AI_MODEL', 'claude-sonnet-4-6');
+    this.anthropicKey = config.getOrThrow<string>('ANTHROPIC_API_KEY');
+    this.openaiKey = config.get<string>('OPENAI_API_KEY', '');
+    this.defaultProvider = config.get<string>('AI_PROVIDER', 'anthropic');
+    this.defaultModelId = config.get<string>('AI_MODEL', 'claude-sonnet-4-6');
   }
 
-  async *stream(messages: AiMessage[]): AsyncGenerator<string> {
-    const stream = this.anthropic.messages.stream({
-      model: this.model,
-      max_tokens: 8096,
+  private buildModel(provider: string, modelId: string) {
+    if (provider === 'openai') {
+      return createOpenAI({ apiKey: this.openaiKey })(modelId);
+    }
+    return createAnthropic({ apiKey: this.anthropicKey })(modelId);
+  }
+
+  async *stream(
+    messages: AiMessage[],
+    provider?: string,
+    modelId?: string,
+  ): AsyncGenerator<string> {
+    const resolvedProvider = provider ?? this.defaultProvider;
+    const resolvedModel = modelId ?? this.defaultModelId;
+
+    const result = streamText({
+      model: this.buildModel(resolvedProvider, resolvedModel),
       system: SYSTEM_PROMPT,
       messages,
     });
 
-    for await (const event of stream) {
-      if (
-        event.type === 'content_block_delta' &&
-        event.delta.type === 'text_delta'
-      ) {
-        yield event.delta.text;
-      }
+    for await (const chunk of result.textStream) {
+      yield chunk;
     }
   }
 

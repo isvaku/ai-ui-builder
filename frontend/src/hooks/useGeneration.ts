@@ -15,7 +15,7 @@ export function useGeneration() {
     sseRef.current = null;
   }
 
-  async function submit(prompt: string) {
+  async function submit(prompt: string, provider?: string, model?: string) {
     if (status === "creating" || status === "streaming") return;
 
     closeSse();
@@ -31,11 +31,11 @@ export function useGeneration() {
     try {
       let id: string;
       if (conversationId === null) {
-        const result = await api.generate(prompt);
+        const result = await api.generate(prompt, provider, model);
         id = result.id;
         setConversationId(id);
       } else {
-        await api.iterate(conversationId, prompt);
+        await api.iterate(conversationId, prompt, provider, model);
         id = conversationId;
       }
 

@@ -32,6 +32,11 @@ export class GenerateUiController {
     return this.generateUiService.getShowcase();
   }
 
+  @Get('models')
+  getModels() {
+    return this.generateUiService.getModels();
+  }
+
   @Get(':id')
   getConversation(@Param('id') id: string) {
     return this.generateUiService.getConversation(id);

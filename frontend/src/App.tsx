@@ -9,6 +9,8 @@ import type { AppPhase } from "./types";
 
 function App() {
   const [phase, setPhase] = useState<AppPhase>("landing");
+  const [selectedProvider, setSelectedProvider] = useState("anthropic");
+  const [selectedModel, setSelectedModel] = useState("claude-sonnet-4-6");
   const {
     status,
     messages,
@@ -26,9 +28,11 @@ function App() {
     if (status === "done") void refresh();
   }, [status, refresh]);
 
-  const handleFirstSubmit = (prompt: string) => {
+  const handleFirstSubmit = (prompt: string, provider: string, model: string) => {
+    setSelectedProvider(provider);
+    setSelectedModel(model);
     setPhase("split");
-    void submit(prompt);
+    void submit(prompt, provider, model);
   };
 
   const handleSelectHistory = (id: string) => {
@@ -57,7 +61,8 @@ function App() {
             <ConversationPanel
               messages={messages}
               status={status}
-              onSubmit={submit}
+              model={selectedModel}
+              onSubmit={(prompt) => void submit(prompt, selectedProvider, selectedModel)}
             />
           </div>
           <div className="flex-1 min-w-0 flex flex-col min-h-0">

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useModels } from '../hooks/useModels';
+import { ModelSelector } from './ModelSelector';
 import { PromptInput } from './PromptInput';
 import { ShowcaseSection } from './ShowcaseSection';
 
@@ -10,15 +12,16 @@ const EXAMPLES = [
 ];
 
 interface LandingPageProps {
-  onSubmit: (prompt: string) => void;
+  onSubmit: (prompt: string, provider: string, model: string) => void;
   onSelect: (id: string) => void;
 }
 
 export function LandingPage({ onSubmit, onSelect }: LandingPageProps) {
   const [prompt, setPrompt] = useState('');
+  const { providers, selectedProvider, selectedModel, selectModel } = useModels();
 
   const handleSubmit = () => {
-    if (prompt.trim()) onSubmit(prompt.trim());
+    if (prompt.trim()) onSubmit(prompt.trim(), selectedProvider, selectedModel);
   };
 
   return (
@@ -46,6 +49,15 @@ export function LandingPage({ onSubmit, onSelect }: LandingPageProps) {
               value={prompt}
               onChange={setPrompt}
               onSubmit={handleSubmit}
+            />
+          </div>
+
+          {/* Model selector */}
+          <div className="w-full flex justify-end mt-2">
+            <ModelSelector
+              providers={providers}
+              selectedModel={selectedModel}
+              onChange={selectModel}
             />
           </div>
 

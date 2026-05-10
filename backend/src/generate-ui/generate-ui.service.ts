@@ -24,9 +24,12 @@ export class GenerateUiService {
     const conversation = await this.repo.createConversation(dto.prompt);
     await this.repo.addMessage(conversation.id, 'user', dto.prompt);
 
-    void this.startStream(conversation.id, [
-      { role: 'user', content: dto.prompt },
-    ]);
+    void this.startStream(
+      conversation.id,
+      [{ role: 'user', content: dto.prompt }],
+      dto.provider,
+      dto.model,
+    );
 
     return { id: conversation.id };
   }
@@ -50,7 +53,7 @@ export class GenerateUiService {
           : msg.content,
     }));
 
-    void this.startStream(id, aiMessages);
+    void this.startStream(id, aiMessages, dto.provider, dto.model);
 
     return { id };
   }
@@ -106,6 +109,29 @@ export class GenerateUiService {
     return this.repo.getShowcaseItems();
   }
 
+  getModels() {
+    return [
+      {
+        provider: 'anthropic',
+        label: 'Anthropic',
+        models: [
+          { id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },
+          { id: 'claude-opus-4-7', label: 'Claude Opus 4.7' },
+          { id: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5' },
+        ],
+      },
+      {
+        provider: 'openai',
+        label: 'OpenAI',
+        models: [
+          { id: 'gpt-4o', label: 'GPT-4o' },
+          { id: 'gpt-4o-mini', label: 'GPT-4o mini' },
+          { id: 'o3-mini', label: 'o3-mini' },
+        ],
+      },
+    ];
+  }
+
   async getConversation(id: string) {
     const conversation = await this.repo.getConversationWithMessages(id);
     if (!conversation) throw new NotFoundException(`Conversation ${id} not found`);
@@ -115,6 +141,8 @@ export class GenerateUiService {
   private async startStream(
     conversationId: string,
     aiMessages: AiMessage[],
+    provider?: string,
+    model?: string,
   ): Promise<void> {
     const buffer: SseBuffer = {
       chunks: [],
@@ -126,7 +154,7 @@ export class GenerateUiService {
     try {
       let fullResponse = '';
 
-      for await (const chunk of this.ai.stream(aiMessages)) {
+      for await (const chunk of this.ai.stream(aiMessages, provider, model)) {
         fullResponse += chunk;
         buffer.chunks.push(chunk);
         buffer.subject.next(chunk);
