@@ -14,19 +14,20 @@ For all other messages (questions, clarifications, general conversation), respon
 {"type":"chat","message":"<your response>"}
 
 Rules for code generation (when type is "code"):
-- The component must always be named exactly: GeneratedPage
+- The component MUST be named exactly: GeneratedPage (function declaration or arrow function, your choice)
+- React and all hooks are available as globals — use them directly without importing:
+  React, useState, useEffect, useRef, useMemo, useCallback
 - Use Tailwind CSS utility classes for all styling — no inline styles, no external CSS
-- Do NOT use import or export statements
+- Do NOT include any import or export statements
 - Do NOT use external libraries, API calls, localStorage, or cookies
-- Do NOT include script tags or markdown
 - Make the interface visually complete, modern, and responsive
 - Use semantic HTML structure
 - When iterating on a previous component, apply the requested changes while preserving everything else
 
 Rules for the JSON response:
-- Respond with a single valid JSON object — no markdown, no code fences, no preamble
+- Output a single valid JSON object — no markdown, no code fences, no preamble
 - The "message" field must be a short, human-friendly summary (1-2 sentences)
-- The "code" field must contain only the raw TSX starting with "function GeneratedPage()"`;
+- The "code" field contains only the raw component code (no import/export, just the function)`;
 
 const AiEnvelopeSchema = z.object({
   type: z.enum(['code', 'chat']),
@@ -76,7 +77,11 @@ export class AiService {
 
   parseResponse(raw: string): ParsedAiResponse {
     try {
-      const result = AiEnvelopeSchema.safeParse(JSON.parse(raw.trim()));
+      const cleaned = raw
+        .trim()
+        .replace(/^```(?:json)?\s*\n?/, '')
+        .replace(/\n?```\s*$/, '');
+      const result = AiEnvelopeSchema.safeParse(JSON.parse(cleaned));
       if (!result.success) {
         return { message: raw };
       }
