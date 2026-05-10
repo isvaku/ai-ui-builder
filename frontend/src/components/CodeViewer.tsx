@@ -7,7 +7,7 @@ interface CodeViewerProps {
 
 export function CodeViewer({ code }: CodeViewerProps) {
   return (
-    <div className="h-full overflow-auto">
+    <div className="h-full overflow-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-neutral-600 [&::-webkit-scrollbar-thumb]:rounded-sm hover:[&::-webkit-scrollbar-thumb]:bg-neutral-500">
       <SyntaxHighlighter
         language="tsx"
         style={vscDarkPlus}
@@ -19,6 +19,7 @@ export function CodeViewer({ code }: CodeViewerProps) {
           fontSize: "13px",
           lineHeight: "1.6",
           background: "transparent",
+          overflow: "visible",
         }}
         lineNumberStyle={{ color: "#4b5563", minWidth: "2.5em" }}
       >

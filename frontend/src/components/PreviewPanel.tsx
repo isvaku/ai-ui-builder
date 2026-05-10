@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Monitor, Tablet, Smartphone } from "lucide-react";
 import type { GenerationStatus } from "../types";
 import { PreviewRenderer } from "./PreviewRenderer";
 import { CodeViewer } from "./CodeViewer";
@@ -13,34 +14,11 @@ type PreviewTab = "preview" | "code";
 type PreviewSize = "desktop" | "tablet" | "mobile";
 
 const SIZE_CLASSES: Record<PreviewSize, string> = {
-  desktop: "w-full h-full",
+  desktop: "h-full",
   tablet: "max-w-[768px] mx-auto h-full",
   mobile: "max-w-[375px] mx-auto h-full",
 };
 
-function MonitorIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8m-4-4v4"/>
-    </svg>
-  );
-}
-
-function TabletIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect width="16" height="20" x="4" y="2" rx="2"/><line x1="12" x2="12.01" y1="18" y2="18"/>
-    </svg>
-  );
-}
-
-function PhoneIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect width="14" height="20" x="5" y="2" rx="2"/><line x1="12" x2="12.01" y1="18" y2="18"/>
-    </svg>
-  );
-}
 
 export function PreviewPanel({ code, status, error }: PreviewPanelProps) {
   const [activeTab, setActiveTab] = useState<PreviewTab>("preview");
@@ -93,7 +71,13 @@ export function PreviewPanel({ code, status, error }: PreviewPanelProps) {
                     : "text-neutral-600 hover:text-neutral-300"
                 }`}
               >
-                {size === "desktop" ? <MonitorIcon /> : size === "tablet" ? <TabletIcon /> : <PhoneIcon />}
+                {size === "desktop" ? (
+                  <Monitor size={13} />
+                ) : size === "tablet" ? (
+                  <Tablet size={13} />
+                ) : (
+                  <Smartphone size={13} />
+                )}
               </button>
             ))}
           </div>
@@ -133,7 +117,9 @@ export function PreviewPanel({ code, status, error }: PreviewPanelProps) {
           </div>
         ) : (
           <div className="w-full h-full overflow-hidden">
-            <div className={activeTab === "preview" ? "w-full h-full" : "hidden"}>
+            <div
+              className={activeTab === "preview" ? "w-full h-full" : "hidden"}
+            >
               <div className={`${SIZE_CLASSES[previewSize]} transition-all duration-300`}>
                 <PreviewRenderer code={code} />
               </div>
