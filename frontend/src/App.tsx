@@ -68,7 +68,7 @@ function App() {
     );
   }
 
-  return <LandingPage onSubmit={handleFirstSubmit} />;
+  return <LandingPage onSubmit={handleFirstSubmit} onSelect={handleSelectHistory} />;
 }
 
 export default App;

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
 import { type DrizzleDB, DRIZZLE } from '../db/drizzle.module';
 import { conversations, messages } from '../db/schema';
 
@@ -48,5 +48,35 @@ export class ConversationRepository {
       .select()
       .from(conversations)
       .orderBy(desc(conversations.createdAt));
+  }
+
+  async getShowcaseItems(limit = 12) {
+    const rows = await this.db
+      .select({
+        id: conversations.id,
+        title: conversations.title,
+        generatedCode: messages.generatedCode,
+      })
+      .from(conversations)
+      .innerJoin(
+        messages,
+        and(
+          eq(messages.conversationId, conversations.id),
+          eq(messages.role, 'assistant'),
+          isNotNull(messages.generatedCode),
+        ),
+      )
+      .orderBy(desc(conversations.createdAt), desc(messages.createdAt))
+      .limit(limit * 3);
+
+    const seen = new Set<string>();
+    const result: { id: string; title: string; generatedCode: string }[] = [];
+    for (const row of rows) {
+      if (seen.has(row.id) || !row.generatedCode) continue;
+      seen.add(row.id);
+      result.push({ id: row.id, title: row.title, generatedCode: row.generatedCode });
+      if (result.length >= limit) break;
+    }
+    return result;
   }
 }

@@ -3,6 +3,8 @@ import {
   ConversationSchema,
   type ConversationSummary,
   ConversationSummarySchema,
+  type ShowcaseItem,
+  ShowcaseItemSchema,
   type SseEvent,
   SseEventSchema,
 } from "../types";
@@ -153,6 +155,12 @@ export const api = {
     if (MOCK_MODE) return [];
     const data = await request<unknown[]>("/generate-ui");
     return data.map((item) => ConversationSummarySchema.parse(item));
+  },
+
+  getShowcase: async (): Promise<ShowcaseItem[]> => {
+    if (MOCK_MODE) return [];
+    const data = await request<unknown[]>("/generate-ui/showcase");
+    return data.map((item) => ShowcaseItemSchema.parse(item));
   },
 };
 

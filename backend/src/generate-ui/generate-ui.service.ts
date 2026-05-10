@@ -102,6 +102,10 @@ export class GenerateUiService {
     return this.repo.listConversations();
   }
 
+  async getShowcase() {
+    return this.repo.getShowcaseItems();
+  }
+
   async getConversation(id: string) {
     const conversation = await this.repo.getConversationWithMessages(id);
     if (!conversation) throw new NotFoundException(`Conversation ${id} not found`);

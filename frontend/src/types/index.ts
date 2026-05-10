@@ -38,6 +38,14 @@ export type Conversation = z.infer<typeof ConversationSchema>;
 export type ConversationSummary = z.infer<typeof ConversationSummarySchema>;
 export type SseEvent = z.infer<typeof SseEventSchema>;
 
+export const ShowcaseItemSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  generatedCode: z.string(),
+});
+
+export type ShowcaseItem = z.infer<typeof ShowcaseItemSchema>;
+
 // ── App-level state types ────────────────────────────────────────────────────
 
 export type AppPhase = "landing" | "split";
