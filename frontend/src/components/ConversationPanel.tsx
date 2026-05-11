@@ -8,10 +8,11 @@ interface ConversationPanelProps {
   messages: LocalMessage[];
   status: GenerationStatus;
   model: string;
+  error: string | null;
   onSubmit: (prompt: string) => void;
 }
 
-export function ConversationPanel({ messages, status, model, onSubmit }: ConversationPanelProps) {
+export function ConversationPanel({ messages, status, model, error, onSubmit }: ConversationPanelProps) {
   const [prompt, setPrompt] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
   const isGenerating = status === 'creating' || status === 'streaming';
@@ -55,6 +56,11 @@ export function ConversationPanel({ messages, status, model, onSubmit }: Convers
         {messages.map((msg) => (
           <MessageBubble key={msg.id} message={msg} />
         ))}
+        {error && status === 'error' && (
+          <div className="text-red-400 text-xs bg-red-950/40 border border-red-900/50 rounded-lg px-3 py-2">
+            {error}
+          </div>
+        )}
         <div ref={bottomRef} />
       </div>
 

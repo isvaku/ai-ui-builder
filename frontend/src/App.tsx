@@ -62,6 +62,7 @@ function App() {
               messages={messages}
               status={status}
               model={selectedModel}
+              error={error}
               onSubmit={(prompt) => void submit(prompt, selectedProvider, selectedModel)}
             />
           </div>
