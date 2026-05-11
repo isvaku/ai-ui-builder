@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createOpenAI } from '@ai-sdk/openai';
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { streamText } from 'ai';
+import type { LanguageModel } from 'ai';
 import { z } from 'zod';
 
 const SYSTEM_PROMPT = `You are an AI UI generation assistant embedded in a visual builder tool.
@@ -49,23 +51,23 @@ export interface ParsedAiResponse {
 
 @Injectable()
 export class AiService {
-  private readonly anthropicKey: string;
-  private readonly openaiKey: string;
+  private readonly providerFactories: Record<string, (modelId: string) => LanguageModel>;
   private readonly defaultProvider: string;
   private readonly defaultModelId: string;
 
   constructor(private readonly config: ConfigService) {
-    this.anthropicKey = config.getOrThrow<string>('ANTHROPIC_API_KEY');
-    this.openaiKey = config.get<string>('OPENAI_API_KEY', '');
+    this.providerFactories = {
+      anthropic: createAnthropic({ apiKey: config.getOrThrow<string>('ANTHROPIC_API_KEY') }),
+      openai: createOpenAI({ apiKey: config.get<string>('OPENAI_API_KEY', '') }),
+      google: createGoogleGenerativeAI({ apiKey: config.get<string>('GOOGLE_GENERATIVE_AI_API_KEY', '') }),
+    };
     this.defaultProvider = config.get<string>('AI_PROVIDER', 'anthropic');
     this.defaultModelId = config.get<string>('AI_MODEL', 'claude-sonnet-4-6');
   }
 
   private buildModel(provider: string, modelId: string) {
-    if (provider === 'openai') {
-      return createOpenAI({ apiKey: this.openaiKey })(modelId);
-    }
-    return createAnthropic({ apiKey: this.anthropicKey })(modelId);
+    const factory = this.providerFactories[provider] ?? this.providerFactories['anthropic'];
+    return factory(modelId);
   }
 
   async *stream(
