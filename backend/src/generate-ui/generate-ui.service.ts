@@ -72,14 +72,14 @@ export class GenerateUiService {
         subscriber.next({ data: { type: 'chunk', content: chunk } });
       }
 
-      if (buffer.done) {
-        subscriber.next({ data: { type: 'done' } });
+      if (buffer.error) {
+        subscriber.next({ data: { type: 'error', message: buffer.error } });
         subscriber.complete();
         return;
       }
 
-      if (buffer.error) {
-        subscriber.next({ data: { type: 'error', message: buffer.error } });
+      if (buffer.done) {
+        subscriber.next({ data: { type: 'done' } });
         subscriber.complete();
         return;
       }

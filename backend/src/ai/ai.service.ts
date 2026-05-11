@@ -84,8 +84,12 @@ export class AiService {
       messages,
     });
 
-    for await (const chunk of result.textStream) {
-      yield chunk;
+    for await (const event of result.fullStream) {
+      if (event.type === 'text-delta') {
+        yield event.text;
+      } else if (event.type === 'error') {
+        throw event.error;
+      }
     }
   }
 
