@@ -39,6 +39,7 @@ const IFRAME_SRCDOC = `<!DOCTYPE html>
 
         if (!rootInstance) rootInstance = ReactDOM.createRoot(document.getElementById('root'));
         rootInstance.render(React.createElement(Component));
+        window.parent.postMessage({ type: 'rendered' }, '*');
       } catch (err) {
         var msg = err && err.message ? err.message : String(err);
         document.getElementById('root').innerHTML =
@@ -59,25 +60,40 @@ const IFRAME_SRCDOC = `<!DOCTYPE html>
 
 interface PreviewRendererProps {
   code: string | null;
+  onRendered?: () => void;
+  onError?: () => void;
 }
 
-export function PreviewRenderer({ code }: PreviewRendererProps) {
+export function PreviewRenderer({
+  code,
+  onRendered,
+  onError,
+}: PreviewRendererProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const codeRef = useRef(code);
   codeRef.current = code;
+  const onRenderedRef = useRef(onRendered);
+  onRenderedRef.current = onRendered;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
-  // Set srcdoc once on mount and listen for the iframe's 'ready' signal.
-  // The iframe posts 'ready' after its scripts load; we reply with 'render'.
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe) return;
 
     const handleMessage = (e: MessageEvent) => {
+      if (e.source !== iframe.contentWindow) return;
       if (e.data?.type === "ready" && codeRef.current) {
         iframe.contentWindow?.postMessage(
           { type: "render", code: codeRef.current },
           "*",
         );
+      }
+      if (e.data?.type === "rendered") {
+        onRenderedRef.current?.();
+      }
+      if (e.data?.type === "error") {
+        onErrorRef.current?.();
       }
     };
 
@@ -87,8 +103,6 @@ export function PreviewRenderer({ code }: PreviewRendererProps) {
     return () => window.removeEventListener("message", handleMessage);
   }, []);
 
-  // Re-render when code changes after the initial mount.
-  // Skip the first run — the 'ready' event above handles the initial send.
   const isFirstRender = useRef(true);
   useEffect(() => {
     if (isFirstRender.current) {

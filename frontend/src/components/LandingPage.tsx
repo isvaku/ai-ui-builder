@@ -1,14 +1,14 @@
-import { useState } from 'react';
-import { useModels } from '../hooks/useModels';
-import { ModelSelector } from './ModelSelector';
-import { PromptInput } from './PromptInput';
-import { ShowcaseSection } from './ShowcaseSection';
+import { useState } from "react";
+import { useModels } from "../hooks/useModels";
+import { ModelSelector } from "./ModelSelector";
+import { PromptInput } from "./PromptInput";
+import { ShowcaseSection } from "./ShowcaseSection";
 
 const EXAMPLES = [
-  'Create a landing page for an AI course for entrepreneurs.',
-  'Create a modern landing page for a personal finance app.',
-  'Create a pricing section for a SaaS product with three plans.',
-  'Create an event page for a technology meetup about AI.',
+  "Create a landing page for an AI course for entrepreneurs.",
+  "Create a modern landing page for a personal finance app.",
+  "Create a pricing section for a SaaS product with three plans.",
+  "Create an event page for a technology meetup about AI.",
 ];
 
 interface LandingPageProps {
@@ -17,8 +17,9 @@ interface LandingPageProps {
 }
 
 export function LandingPage({ onSubmit, onSelect }: LandingPageProps) {
-  const [prompt, setPrompt] = useState('');
-  const { providers, selectedProvider, selectedModel, selectModel } = useModels();
+  const [prompt, setPrompt] = useState("");
+  const { providers, selectedProvider, selectedModel, selectModel } =
+    useModels();
 
   const handleSubmit = () => {
     if (prompt.trim()) onSubmit(prompt.trim(), selectedProvider, selectedModel);
@@ -29,7 +30,6 @@ export function LandingPage({ onSubmit, onSelect }: LandingPageProps) {
       {/* Hero — centered in the viewport */}
       <div className="min-h-screen flex flex-col items-center justify-center px-4">
         <div className="w-full max-w-2xl flex flex-col items-center">
-
           {/* Logo + title */}
           <div className="flex items-center gap-2.5 mb-4">
             <span className="text-indigo-500 text-2xl leading-none">◆</span>
@@ -76,9 +76,10 @@ export function LandingPage({ onSubmit, onSelect }: LandingPageProps) {
         </div>
       </div>
 
-      {/* Showcase — scrollable section below the hero */}
-      <div className="max-w-2xl mx-auto px-4 pb-16">
-        <ShowcaseSection onSelect={onSelect} />
+      <div className="border-t border-neutral-800 bg-neutral-900/40">
+        <div className="max-w-2xl mx-auto px-4 py-16">
+          <ShowcaseSection onSelect={onSelect} />
+        </div>
       </div>
     </div>
   );

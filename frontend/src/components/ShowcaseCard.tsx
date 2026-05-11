@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ShowcaseItem } from "../types";
 import { PreviewRenderer } from "./PreviewRenderer";
 
@@ -10,34 +10,87 @@ interface ShowcaseCardProps {
 export function ShowcaseCard({ item, onSelect }: ShowcaseCardProps) {
   const [shown, setShown] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [rendered, setRendered] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleMouseEnter = () => {
+    setShown(true);
+    setHovered(true);
+    if (!rendered && !failed) {
+      timeoutRef.current = setTimeout(() => setFailed(true), 8000);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setHovered(false);
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+  };
+
+  const handleRendered = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    setRendered(true);
+  };
 
   return (
     <button
+      id={item.id}
       onClick={() => onSelect(item.id)}
-      onMouseEnter={() => { setShown(true); setHovered(true); }}
-      onMouseLeave={() => setHovered(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       className="relative h-48 w-full overflow-hidden rounded-lg border border-neutral-800 hover:border-neutral-600 bg-neutral-900 transition-colors duration-150 text-left"
     >
-      {/* Scaled live preview — lazy mounted on first hover */}
       {shown && (
-        <div
-          className="absolute inset-0 overflow-hidden transition-opacity duration-200"
-          style={{ opacity: hovered ? 1 : 0, pointerEvents: "none" }}
-        >
+        <>
           <div
+            className="absolute inset-0 overflow-hidden transition-opacity duration-300"
             style={{
-              width: "400%",
-              height: "400%",
-              transform: "scale(0.25)",
-              transformOrigin: "top left",
+              opacity: hovered && rendered ? 1 : 0,
+              pointerEvents: "none",
             }}
           >
-            <PreviewRenderer code={item.generatedCode} />
+            <div
+              style={{
+                width: "400%",
+                height: "400%",
+                transform: "scale(0.25)",
+                transformOrigin: "top left",
+              }}
+            >
+              <PreviewRenderer
+                code={item.generatedCode}
+                onRendered={handleRendered}
+                onError={() => setFailed(true)}
+              />
+            </div>
           </div>
-        </div>
+
+          {!failed && hovered && (
+            <div
+              className="absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-300"
+              style={{ opacity: rendered ? 0 : 1 }}
+            >
+              <div className="w-5 h-5 rounded-full border-2 border-neutral-700 border-t-neutral-400 animate-spin" />
+            </div>
+          )}
+
+          {failed && (
+            <div
+              className="absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-200"
+              style={{ opacity: hovered ? 1 : 0 }}
+            >
+              <p className="text-neutral-600 text-xs">Preview unavailable</p>
+            </div>
+          )}
+        </>
       )}
 
-      {/* Title overlay — shown when not hovering; fades to gradient label when hovering */}
       <div
         className="absolute inset-0 flex items-center justify-center p-4 transition-opacity duration-200"
         style={{ opacity: hovered ? 0 : 1 }}
@@ -48,7 +101,7 @@ export function ShowcaseCard({ item, onSelect }: ShowcaseCardProps) {
       </div>
 
       <div
-        className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 to-transparent transition-opacity duration-200"
+        className="absolute inset-x-0 bottom-0 p-3 bg-linear-to-t from-black/80 to-transparent transition-opacity duration-200"
         style={{ opacity: hovered ? 1 : 0, pointerEvents: "none" }}
       >
         <p className="text-xs text-neutral-200 font-medium truncate">
