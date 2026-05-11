@@ -109,8 +109,8 @@ export function useGeneration() {
       );
       const lastCode = [...conv.messages]
         .reverse()
-        .find((m) => m.generatedCode)?.generatedCode;
-      if (lastCode) setCurrentCode(lastCode);
+        .find((m) => m.generatedCode)?.generatedCode ?? null;
+      setCurrentCode(lastCode);
       setStatus("done");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load conversation");
