@@ -1,73 +1,99 @@
-# React + TypeScript + Vite
+# AI UI Builder — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React SPA that handles prompt input, AI response streaming, live preview rendering, and conversation history.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Stack
 
-## React Compiler
+- **React 19** — UI, hooks
+- **Vite 8** — dev server, build
+- **TypeScript** — strict mode throughout
+- **Tailwind CSS v4** — utility-first styling, custom scrollbars via arbitrary variants
+- **Zod** — runtime validation of API responses
+- **react-syntax-highlighter** — code view with VS Code Dark+ theme
+- **Vitest + @testing-library/react** — unit and component tests
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## Setup
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+cp .env.example .env
+pnpm install
+pnpm dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Runs on `http://localhost:5173`. Requires the backend on `http://localhost:3000` (or set `VITE_API_URL`).
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+---
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Environment Variables
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `VITE_API_URL` | `http://localhost:3000` | Backend base URL |
+
+---
+
+## Project Structure
+
+```text
+src/
+  components/
+    ConversationPanel.tsx   ← chat messages + follow-up input
+    PreviewPanel.tsx        ← preview/code tabs, responsive toggle, copy button
+    PreviewRenderer.tsx     ← sandboxed iframe + Babel runtime
+    CodeViewer.tsx          ← syntax-highlighted TSX with styled scrollbars
+    LandingPage.tsx         ← hero prompt + model selector + showcase
+    ShowcaseSection.tsx     ← fetches and renders showcase grid
+    ShowcaseCard.tsx        ← hover-activated iframe thumbnail
+    ModelSelector.tsx       ← grouped provider/model dropdown
+    MessageBubble.tsx       ← individual chat message
+    PromptInput.tsx         ← auto-resizing textarea + submit
+    HistoryList.tsx         ← sidebar list of past conversations
+  hooks/
+    useGeneration.ts        ← POST + SSE state machine (idle → creating → streaming → done)
+    useHistory.ts           ← list of past conversations
+    useModels.ts            ← fetches provider/model list, tracks selection
+  services/
+    api.ts                  ← typed fetch wrappers (generate, iterate, getModels, getShowcase)
+  types/
+    index.ts                ← Zod schemas + inferred types
+  App.tsx                   ← phase switcher (landing | split)
+  main.tsx
 ```
+
+---
+
+## Key Components
+
+### `PreviewRenderer`
+
+Manages a sandboxed `<iframe srcdoc>` that loads its own React/ReactDOM/Babel runtime from CDN. Renders generated TSX by stripping imports, transpiling with Babel, and mounting with `ReactDOM.createRoot`. Uses `postMessage` handshake to avoid a race condition between iframe load and code delivery.
+
+### `useGeneration`
+
+State machine for the full generation lifecycle:
+
+1. `POST /api/generate-ui` → receives `{ id }`, transitions to `streaming`
+2. Opens `GET /api/generate-ui/:id/stream` (SSE) → accumulates chunks
+3. On `done` event: parses JSON envelope `{ type, message, code? }`, updates state
+4. Follow-up: `POST /api/generate-ui/:id/iterate` → repeats from step 2
+
+### `ShowcaseCard`
+
+Lazy-mounts a `PreviewRenderer` inside a 4× scaled-down wrapper on hover, giving a live thumbnail preview of each generated component without static screenshots.
+
+---
+
+## Scripts
+
+| Script | Description |
+| --- | --- |
+| `pnpm dev` | Dev server with HMR |
+| `pnpm build` | Production build to `dist/` |
+| `pnpm preview` | Preview production build locally |
+| `pnpm lint` | ESLint check |
+| `pnpm test` | Run test suite once |
+| `pnpm test:watch` | Run tests in watch mode |
